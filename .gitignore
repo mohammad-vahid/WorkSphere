@@ -1,0 +1,19 @@
+node_modules/
+dist/
+build/
+coverage/
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+Thumbs.db
+
+# Unnecessary backup and generated files
+backend/backend.rar
+backend/Authorization
+backend/src/**/*.js
+backend/src/**/*.js.map
+backend/src/**/*.d.ts
