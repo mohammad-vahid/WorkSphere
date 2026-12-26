@@ -16,8 +16,13 @@ function App() {
     }
   });
   const [activePage, setActivePage] = useState("Dashboard");
+  const [profileName, setProfileName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profileMessage, setProfileMessage] = useState("");
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
+  const [expandedSetting, setExpandedSetting] = useState("");
   const [noteMessage, setNoteMessage] = useState("");
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -48,6 +53,11 @@ function App() {
   const [credentialsPassword, setCredentialsPassword] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [highlightedTaskId, setHighlightedTaskId] = useState(null);
   const [taskSearch, setTaskSearch] = useState("");
@@ -128,6 +138,92 @@ function App() {
     } catch (error) {
       console.error("Could not load task checklists:", error);
     }
+  };
+  const handleUpdateProfile = async (event) => {
+    event.preventDefault();
+
+    const name = profileName.trim();
+    const email = profileEmail.trim();
+
+    if (!name || !email) {
+      setProfileMessage("Name and email are required.");
+      return;
+    }
+
+    try {
+      setIsSavingProfile(true);
+      setProfileMessage("");
+
+      const response = await api.patch("/auth/profile", {
+        name,
+        email,
+      });
+
+      const updatedUser = {
+        ...currentUser,
+        ...response.data,
+      };
+
+      localStorage.setItem("worksphere_user", JSON.stringify(updatedUser));
+
+      setCurrentUser(updatedUser);
+      setProfileMessage("Profile updated successfully!");
+    } catch (error) {
+      setProfileMessage(
+        error.response?.data?.message || "Could not update your profile.",
+      );
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
+  const handleChangePassword = async (event) => {
+    event.preventDefault();
+
+    if (!currentPassword || !newPassword || !confirmNewPassword) {
+      setPasswordMessage("Please fill in all password fields.");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      setPasswordMessage("New password must be at least 8 characters.");
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setPasswordMessage("New passwords do not match.");
+      return;
+    }
+
+    try {
+      setIsChangingPassword(true);
+      setPasswordMessage("");
+
+      const response = await api.patch("/auth/change-password", {
+        currentPassword,
+        newPassword,
+      });
+
+      setPasswordMessage(
+        response.data.message || "Password changed successfully!",
+      );
+
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmNewPassword("");
+    } catch (error) {
+      setPasswordMessage(
+        error.response?.data?.message || "Could not change password.",
+      );
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+  const loadProfile = () => {
+    if (!currentUser) return;
+
+    setProfileName(currentUser.name || "");
+    setProfileEmail(currentUser.email || "");
+    setProfileMessage("");
   };
   const toggleTaskChecklist = async (taskId) => {
     const isExpanded = expandedChecklists[taskId];
@@ -786,6 +882,11 @@ function App() {
 
     loadDashboard();
   }, [currentUser]);
+  useEffect(() => {
+    if (currentUser && activePage === "Settings") {
+      loadProfile();
+    }
+  }, [currentUser, activePage]);
 
   useEffect(() => {
     if (!successMessage && !errorMessage) {
@@ -1287,6 +1388,14 @@ function App() {
               </div>
             </>
           )}
+          <p className="sidebar-label">PREFERENCES</p>
+
+          <button
+            className={activePage === "Settings" ? "active" : ""}
+            onClick={() => setActivePage("Settings")}
+          >
+            ⚙️ Settings
+          </button>
         </nav>
       </aside>
 
@@ -1680,6 +1789,140 @@ function App() {
                     </div>
                   ))}{" "}
                 </div>
+              )}
+            </div>
+          </section>
+        )}
+        {activePage === "Settings" && (
+          <section className="settings-page">
+            <div className="dashboard-section-heading">
+              <div>
+                <h2>Settings</h2>
+                <p>Manage your account and personal preferences.</p>
+              </div>
+            </div>
+
+            <div className="settings-card">
+              <div
+                className="settings-card-header"
+                onClick={() =>
+                  setExpandedSetting(
+                    expandedSetting === "profile" ? "" : "profile",
+                  )
+                }
+              >
+                <div>
+                  <h3>👤 My Profile</h3>
+                  <p>Manage your personal account information.</p>
+                </div>
+
+                <span className="settings-arrow">
+                  {expandedSetting === "profile" ? "▲" : "▼"}
+                </span>
+              </div>
+
+              {expandedSetting === "profile" && (
+                <form className="profile-form" onSubmit={handleUpdateProfile}>
+                  <label>Full Name</label>
+                  <input
+                    type="text"
+                    value={profileName}
+                    onChange={(event) => setProfileName(event.target.value)}
+                    maxLength={100}
+                    required
+                  />
+
+                  <label>Email Address</label>
+                  <input
+                    type="email"
+                    value={profileEmail}
+                    onChange={(event) => setProfileEmail(event.target.value)}
+                    maxLength={150}
+                    required
+                  />
+
+                  <div className="profile-readonly">
+                    <span>Role</span>
+                    <strong>{currentUser?.role || "Employee"}</strong>
+                  </div>
+
+                  <div className="profile-readonly">
+                    <span>Professional Level</span>
+                    <strong>
+                      {currentUser?.professionalLevel || "Intern"}
+                    </strong>
+                  </div>
+
+                  <button type="submit" disabled={isSavingProfile}>
+                    {isSavingProfile ? "Saving..." : "Save Changes"}
+                  </button>
+
+                  {profileMessage && (
+                    <p className="profile-message">{profileMessage}</p>
+                  )}
+                </form>
+              )}
+            </div>
+            <div className="settings-card">
+              <div
+                className="settings-card-header"
+                onClick={() =>
+                  setExpandedSetting(
+                    expandedSetting === "security" ? "" : "security",
+                  )
+                }
+              >
+                <div>
+                  <h3>🔒 Password & Security</h3>
+                  <p>Update your password and protect your account.</p>
+                </div>
+
+                <span className="settings-arrow">
+                  {expandedSetting === "security" ? "▲" : "▼"}
+                </span>
+              </div>
+
+              {expandedSetting === "security" && (
+                <form className="profile-form" onSubmit={handleChangePassword}>
+                  <label>Current Password</label>
+                  <input
+                    type="password"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    maxLength={72}
+                    required
+                  />
+
+                  <label>New Password</label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    minLength={8}
+                    maxLength={72}
+                    required
+                  />
+
+                  <label>Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={confirmNewPassword}
+                    onChange={(event) =>
+                      setConfirmNewPassword(event.target.value)
+                    }
+                    minLength={8}
+                    maxLength={72}
+                    required
+                  />
+
+                  <button type="submit" disabled={isChangingPassword}>
+                    {isChangingPassword ? "Changing..." : "Change Password"}
+                  </button>
+
+                  {passwordMessage && (
+                    <p className="profile-message">{passwordMessage}</p>
+                  )}
+                </form>
               )}
             </div>
           </section>
@@ -2904,7 +3147,7 @@ function App() {
                       >
                         🔖 Bookmark
                       </button>
-                                            <button
+                      <button
                         type="button"
                         className="checklist-toggle-button"
                         onClick={() => toggleTaskChecklist(task.id)}
@@ -3021,7 +3264,7 @@ function App() {
                         <option value="In Progress">In Progress</option>
                         <option value="Completed">Completed</option>
                       </select>
-                                      </div>
+                    </div>
 
                     {expandedChecklists[task.id] && (
                       <div className="task-checklist">

@@ -372,4 +372,63 @@ async restore(id: number): Promise<{ message: string }> {
     message: 'Employee restored successfully',
   };
 }
+async updateOwnProfile(
+  id: number,
+  name: string,
+  email: string,
+) {
+  const employee = await this.findOne(id);
+
+  const trimmedName = name.trim();
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const duplicateName = await this.employeeRepository.findOne({
+    where: { name: trimmedName },
+  });
+
+  if (duplicateName && duplicateName.id !== id) {
+    throw new ConflictException(
+      'An employee with this name already exists',
+    );
+  }
+
+  const duplicateEmail = await this.findByEmail(normalizedEmail);
+
+  if (duplicateEmail && duplicateEmail.id !== id) {
+    throw new ConflictException(
+      'This email is already registered',
+    );
+  }
+
+  employee.name = trimmedName;
+  employee.email = normalizedEmail;
+
+  const savedEmployee = await this.employeeRepository.save(employee);
+
+  return {
+    id: savedEmployee.id,
+    name: savedEmployee.name,
+    email: savedEmployee.email,
+    role: savedEmployee.role,
+    professionalLevel: savedEmployee.professionalLevel,
+    isMentor: savedEmployee.isMentor,
+  };
+}async findByIdWithPassword(id: number): Promise<Employee | null> {
+  return this.employeeRepository
+    .createQueryBuilder('employee')
+    .addSelect('employee.password')
+    .where('employee.id = :id', { id })
+    .getOne();
+}
+
+async updatePasswordHash(
+  id: number,
+  passwordHash: string,
+): Promise<void> {
+  const employee = await this.findOne(id);
+
+  employee.password = passwordHash;
+
+  await this.employeeRepository.save(employee);
+}
 }

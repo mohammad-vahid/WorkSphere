@@ -2,6 +2,7 @@
 import {
   Injectable,
   UnauthorizedException,
+  BadRequestException,
 } from '@nestjs/common';
 
 import { JwtService } from '@nestjs/jwt';
@@ -48,4 +49,42 @@ export class AuthService {
       },
     };
   }
+ async changePassword(
+  employeeId: number,
+  currentPassword: string,
+  newPassword: string,
+) {
+  const employeeWithPassword =
+    await this.employeesService.findByIdWithPassword(employeeId);
+
+  if (!employeeWithPassword || !employeeWithPassword.password) {
+    throw new UnauthorizedException('Invalid account');
+  }
+
+  const passwordIsValid = await bcrypt.compare(
+    currentPassword,
+    employeeWithPassword.password,
+  );
+
+  if (!passwordIsValid) {
+    throw new UnauthorizedException('Current password is incorrect');
+  }
+
+  if (currentPassword === newPassword) {
+    throw new BadRequestException(
+      'New password must be different from the current password',
+    );
+  }
+
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+  await this.employeesService.updatePasswordHash(
+    employeeId,
+    hashedPassword,
+  );
+
+  return {
+    message: 'Password changed successfully',
+  };
+}
 }
