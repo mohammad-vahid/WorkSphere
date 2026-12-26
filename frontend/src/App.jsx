@@ -23,6 +23,8 @@ function App() {
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [notes, setNotes] = useState([]);
   const [noteSearch, setNoteSearch] = useState("");
+  const [bookmarks, setBookmarks] = useState([]);
+  const [bookmarkMessage, setBookmarkMessage] = useState("");
 
   const [employeeView, setEmployeeView] = useState("list");
   const [projectView, setProjectView] = useState("list");
@@ -113,6 +115,15 @@ function App() {
       note.content.toLowerCase().includes(search)
     );
   });
+  const fetchBookmarks = async () => {
+    try {
+      const response = await api.get("/bookmarks");
+      setBookmarks(response.data);
+    } catch (error) {
+      console.error("Error fetching bookmarks:", error);
+      setBookmarkMessage("Failed to load bookmarks.");
+    }
+  };
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -306,6 +317,11 @@ function App() {
     if (activePage !== "Tasks" || !highlightedTaskId) {
       return;
     }
+    useEffect(() => {
+      if (currentUser && activePage === "Bookmarks") {
+        fetchBookmarks();
+      }
+    }, [currentUser, activePage]);
 
     const taskElement = document.getElementById(`task-${highlightedTaskId}`);
 
@@ -1043,6 +1059,12 @@ function App() {
           >
             📝 Notes
           </button>
+          <button
+            className={activePage === "Bookmarks" ? "active" : ""}
+            onClick={() => setActivePage("Bookmarks")}
+          >
+            🔖 Bookmarks
+          </button>
 
           {currentUser.role === "Employee" && (
             <button
@@ -1428,6 +1450,57 @@ function App() {
                       </button>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+        {activePage === "Bookmarks" && (
+          <section className="bookmarks-page">
+            <div className="dashboard-section-heading">
+              <div>
+                <h2>My Bookmarks</h2>
+                <p>Access your saved tasks and projects in one place.</p>
+              </div>
+            </div>
+
+            <div className="bookmarks-list-section">
+              {bookmarkMessage && (
+                <p className="bookmarks-message">{bookmarkMessage}</p>
+              )}
+
+              {bookmarks.length === 0 ? (
+                <p className="bookmarks-empty-message">
+                  You haven't bookmarked anything yet.
+                </p>
+              ) : (
+                <div className="bookmarks-grid">
+                  {bookmarks.map((bookmark) => (
+                    <div className="bookmark-card" key={bookmark.id}>
+                      {bookmark.task ? (
+                        <>
+                          <span className="bookmark-type">📋 Task</span>
+                          <h3>{bookmark.task.title}</h3>
+                          <p>
+                            {bookmark.task.description ||
+                              "No description available."}
+                          </p>
+                          <small>
+                            Status: {bookmark.task.status || "Not specified"}
+                          </small>
+                        </>
+                      ) : bookmark.project ? (
+                        <>
+                          <span className="bookmark-type">📁 Project</span>
+                          <h3>{bookmark.project.name}</h3>
+                          <p>
+                            {bookmark.project.description ||
+                              "No description available."}
+                          </p>
+                        </>
+                      ) : null}
+                    </div>
+                  ))}{" "}
                 </div>
               )}
             </div>
