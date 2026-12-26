@@ -29,7 +29,8 @@ import { UpdateTaskCommentDto } from './dto/update-task-comment.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
 
 import { TasksService } from './tasks.service.js';
-
+import { CreateTaskChecklistDto } from './dto/create-task-checklist.dto.js';
+import { UpdateTaskChecklistDto } from './dto/update-task-checklist.dto.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
@@ -354,6 +355,69 @@ restore(
     request.user.id,
   );
 }
+  // Task checklist endpoints
+
+  @Get(':id/checklists')
+  @Roles('Employee', 'Manager')
+  @ApiOperation({ summary: 'Get checklist items for a task' })
+  getChecklists(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.getChecklists(
+      id,
+      request.user.id,
+      request.user.role,
+    );
+  }
+
+  @Post(':id/checklists')
+  @Roles('Employee', 'Manager')
+  @ApiOperation({ summary: 'Add a checklist item to a task' })
+  @ApiBody({ type: CreateTaskChecklistDto })
+  addChecklist(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: CreateTaskChecklistDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.addChecklist(
+      id,
+      request.user.id,
+      request.user.role,
+      body.title,
+    );
+  }
+
+  @Patch('checklists/:checklistId')
+  @Roles('Employee', 'Manager')
+  @ApiOperation({ summary: 'Update a checklist item' })
+  @ApiBody({ type: UpdateTaskChecklistDto })
+  updateChecklist(
+    @Param('checklistId', ParseIntPipe) checklistId: number,
+    @Body() body: UpdateTaskChecklistDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.updateChecklist(
+      checklistId,
+      request.user.id,
+      request.user.role,
+      body,
+    );
+  }
+
+  @Delete('checklists/:checklistId')
+  @Roles('Employee', 'Manager')
+  @ApiOperation({ summary: 'Delete a checklist item' })
+  removeChecklist(
+    @Param('checklistId', ParseIntPipe) checklistId: number,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.tasksService.removeChecklist(
+      checklistId,
+      request.user.id,
+      request.user.role,
+    );
+  }
 }
 
 

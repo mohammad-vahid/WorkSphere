@@ -1,4 +1,3 @@
-
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -15,6 +14,7 @@ import type { Relation } from 'typeorm';
 import { Employee } from '../employees/employee.entity.js';
 import { Submission } from '../submissions/submission.entity.js';
 import { Project } from '../projects/project.entity.js';
+import { TaskChecklist } from './task-checklist.entity.js';
 
 @Entity('tasks')
 export class Task {
@@ -39,15 +39,16 @@ export class Task {
   status: string;
 
   @Column({
-  name: 'due_date',
-  type: 'timestamp',
-  nullable: true,
-})
-dueDate: Date | null;
-
+    name: 'due_date',
+    type: 'timestamp',
+    nullable: true,
+  })
+  dueDate: Date | null;
 
   @OneToMany(() => Submission, (submission) => submission.task)
   submissions: Relation<Submission[]>;
+  @OneToMany(() => TaskChecklist, (checklist) => checklist.task)
+  checklists: Relation<TaskChecklist[]>;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
@@ -58,6 +59,6 @@ dueDate: Date | null;
   @DeleteDateColumn({ name: 'deleted_at', nullable: true })
   deletedAt: Date | null;
 
-   @Column({ type: 'integer', nullable: true })
+  @Column({ type: 'integer', nullable: true })
   updatedById: number | null;
 }

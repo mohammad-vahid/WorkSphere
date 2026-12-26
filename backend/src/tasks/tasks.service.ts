@@ -13,7 +13,8 @@ import { TaskComment } from './task-comment.entity.js';
 import { TaskActivity } from './task-activity.entity.js';
 import { Employee } from '../employees/employee.entity.js';
 import { Project } from '../projects/project.entity.js';
-
+import { TaskChecklist } from './task-checklist.entity.js';
+import { UpdateTaskChecklistDto } from './dto/update-task-checklist.dto.js';
 const priorities = ['Low', 'Medium', 'High'];
 const statuses = ['To Do', 'In Progress', 'Completed'];
 
@@ -55,6 +56,9 @@ private readonly taskCommentRepository: Repository<TaskComment>,
 @InjectRepository(TaskActivity)
 private readonly taskActivityRepository: Repository<TaskActivity>,
 private readonly notificationsService: NotificationsService,
+
+@InjectRepository(TaskChecklist)
+private readonly taskChecklistRepository: Repository<TaskChecklist>,
   ) {}
 
 
@@ -654,5 +658,134 @@ if (task.assignedTo.id !== employeeId) {
 
 return savedComment;
 }
+  async getChecklists(
+    taskId: number,
+    employeeId: number,
+    role: string,
+  ) {
+    const task = await this.taskRepository.findOne({
+      where: { id: taskId },
+      relations: { assignedTo: true },
+    });
 
+    if (!task) {
+      throw new NotFoundException('Task not found');
+    }
+
+    if (role === 'Employee' && task.assignedTo.id !== employeeId) {
+      throw new NotFoundException('Task not found');
+    }
+
+    return this.taskChecklistRepository.find({
+      where: { taskId },
+      order: { createdAt: 'ASC' },
+    });
+  }
+    async addChecklist(
+    taskId: number,
+    employeeId: number,
+    role: string,
+    title: string,
+  ) {
+    const task = await this.taskRepository.findOne({
+      where: { id: taskId },
+      relations: { assignedTo: true },
+    });
+
+    if (!task) {
+      throw new NotFoundException('Task not found');
+    }
+
+    if (role === 'Employee' && task.assignedTo.id !== employeeId) {
+      throw new NotFoundException('Task not found');
+    }
+
+    const cleanTitle = title.trim();
+
+    if (!cleanTitle) {
+      throw new BadRequestException('Checklist title cannot be empty');
+    }
+
+    const checklist = this.taskChecklistRepository.create({
+      taskId: task.id,
+      task,
+      title: cleanTitle,
+      isCompleted: false,
+    });
+
+    return this.taskChecklistRepository.save(checklist);
+  }
+    async updateChecklist(
+    checklistId: number,
+    employeeId: number,
+    role: string,
+    data: UpdateTaskChecklistDto,
+  ) {
+    const checklist = await this.taskChecklistRepository.findOne({
+      where: { id: checklistId },
+      relations: {
+        task: {
+          assignedTo: true,
+        },
+      },
+    });
+
+    if (!checklist) {
+      throw new NotFoundException('Checklist item not found');
+    }
+
+    if (
+      role === 'Employee' &&
+      checklist.task.assignedTo.id !== employeeId
+    ) {
+      throw new NotFoundException('Checklist item not found');
+    }
+
+    if (data.title !== undefined) {
+      const cleanTitle = data.title.trim();
+
+      if (!cleanTitle) {
+        throw new BadRequestException('Checklist title cannot be empty');
+      }
+
+      checklist.title = cleanTitle;
+    }
+
+    if (data.isCompleted !== undefined) {
+      checklist.isCompleted = data.isCompleted;
+    }
+
+    return this.taskChecklistRepository.save(checklist);
+  }
+    async removeChecklist(
+    checklistId: number,
+    employeeId: number,
+    role: string,
+  ) {
+    const checklist = await this.taskChecklistRepository.findOne({
+      where: { id: checklistId },
+      relations: {
+        task: {
+          assignedTo: true,
+        },
+      },
+    });
+
+    if (!checklist) {
+      throw new NotFoundException('Checklist item not found');
+    }
+
+    if (
+      role === 'Employee' &&
+      checklist.task.assignedTo.id !== employeeId
+    ) {
+      throw new NotFoundException('Checklist item not found');
+    }
+
+    await this.taskChecklistRepository.remove(checklist);
+
+    return {
+      message: 'Checklist item deleted successfully',
+    };
+  }
 }
