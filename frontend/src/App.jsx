@@ -386,6 +386,23 @@ function App() {
       setSuccessMessage("");
     }
   };
+  const handleBookmarkProject = async (projectId) => {
+    try {
+      await api.post("/bookmarks/projects", {
+        targetId: projectId,
+      });
+
+      setSuccessMessage("Project bookmarked successfully!");
+      setErrorMessage("");
+    } catch (error) {
+      console.error("Error bookmarking project:", error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not bookmark project.",
+      );
+      setSuccessMessage("");
+    }
+  };
   const handleOpenOverdueTask = (taskId) => {
     setTaskView("list");
     setTaskStatusFilter("All");
@@ -1477,6 +1494,9 @@ function App() {
             <div className="dashboard-section-heading">
               <div>
                 <h2>My Bookmarks</h2>
+                <p className="bookmarks-count">
+                  {bookmarks.length} saved item(s)
+                </p>
                 <p>Access your saved tasks and projects in one place.</p>
               </div>
             </div>
@@ -1516,6 +1536,29 @@ function App() {
                           </p>
                         </>
                       ) : null}
+                      <button
+                        type="button"
+                        className="delete-task-button"
+                        onClick={async () => {
+                          try {
+                            await api.delete(`/bookmarks/${bookmark.id}`);
+                            await fetchBookmarks();
+
+                            setSuccessMessage("Bookmark removed successfully!");
+                            setErrorMessage("");
+                          } catch (error) {
+                            console.error("Error removing bookmark:", error);
+
+                            setErrorMessage(
+                              error.response?.data?.message ||
+                                "Could not remove bookmark.",
+                            );
+                            setSuccessMessage("");
+                          }
+                        }}
+                      >
+                        Remove Bookmark
+                      </button>
                     </div>
                   ))}{" "}
                 </div>
@@ -2387,6 +2430,13 @@ function App() {
               {projects.map((project) => (
                 <div className="employee-card" key={project.id}>
                   <span>{project.name}</span>
+                  <button
+                    type="button"
+                    className="bookmark-action-button"
+                    onClick={() => handleBookmarkProject(project.id)}
+                  >
+                    🔖 Bookmark
+                  </button>
 
                   <button
                     className="delete-task-button"

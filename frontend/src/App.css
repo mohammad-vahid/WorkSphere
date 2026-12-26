@@ -3530,3 +3530,9 @@ button {
   background: #2563a8;
   color: #ffffff;
 }
+.bookmarks-count {
+  margin-top: 8px;
+  color: #60a5fa;
+  font-size: 13px;
+  font-weight: 600;
+}
