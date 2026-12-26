@@ -14,7 +14,7 @@ import { ReviewsModule } from './reviews/reviews.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 import { ReportsModule } from './reports/reports.module.js';
-import{InvitationsModule} from'./invitations/invitations.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { BookmarksModule } from './bookmarks/bookmarks.module.js';

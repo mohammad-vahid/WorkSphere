@@ -1,6 +1,9 @@
+
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { RolesGuard } from './roles.guard.js';
 import { AuthController } from './auth.controller.js';
@@ -11,21 +14,27 @@ import { EmployeesModule } from '../employees/employees.module.js';
 @Module({
   imports: [
     EmployeesModule,
+
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
-    JwtModule.register({
-      secret: (() => {
-        const jwtSecret = process.env.JWT_SECRET;
+
+    JwtModule.registerAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => {
+        const jwtSecret = configService.get<string>('JWT_SECRET');
 
         if (!jwtSecret) {
           throw new Error('JWT_SECRET is not configured');
         }
 
-        return jwtSecret;
-      })(),
-      signOptions: {
-        expiresIn: '1d',
+        return {
+          secret: jwtSecret,
+          signOptions: {
+            expiresIn: '1d',
+          },
+        };
       },
     }),
   ],
