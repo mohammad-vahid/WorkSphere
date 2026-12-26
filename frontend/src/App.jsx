@@ -22,6 +22,8 @@ function App() {
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [isEditingNote, setIsEditingNote] = useState(false);
   const [notes, setNotes] = useState([]);
+  const [noteSearch, setNoteSearch] = useState("");
+
   const [employeeView, setEmployeeView] = useState("list");
   const [projectView, setProjectView] = useState("list");
   const [reviewView, setReviewView] = useState("list");
@@ -103,6 +105,14 @@ function App() {
   const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [deleteConfirmation, setDeleteConfirmation] = useState(null);
+  const filteredNotes = notes.filter((note) => {
+    const search = noteSearch.toLowerCase().trim();
+
+    return (
+      note.title.toLowerCase().includes(search) ||
+      note.content.toLowerCase().includes(search)
+    );
+  });
 
   const handleLogin = async (event) => {
     event.preventDefault();
@@ -1350,13 +1360,23 @@ function App() {
             <div className="notes-list-section">
               <h2>My Saved Notes</h2>
 
-              {notes.length === 0 ? (
+              <div className="notes-search-container">
+                <input
+                  type="text"
+                  className="notes-search-input"
+                  placeholder="Search notes by title or content..."
+                  value={noteSearch}
+                  onChange={(e) => setNoteSearch(e.target.value)}
+                />
+              </div>
+
+              {filteredNotes.length === 0 ? (
                 <p className="notes-empty-message">
                   You don't have any notes yet.
                 </p>
               ) : (
                 <div className="notes-grid">
-                  {notes.map((note) => (
+                  {filteredNotes.map((note) => (
                     <div className="note-card" key={note.id}>
                       <h3>{note.title}</h3>
                       <p>{note.content}</p>
