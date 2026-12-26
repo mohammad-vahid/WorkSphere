@@ -25,7 +25,9 @@ function App() {
   const [noteSearch, setNoteSearch] = useState("");
   const [bookmarks, setBookmarks] = useState([]);
   const [bookmarkMessage, setBookmarkMessage] = useState("");
-
+  const [taskChecklists, setTaskChecklists] = useState({});
+  const [checklistInputs, setChecklistInputs] = useState({});
+  const [expandedChecklists, setExpandedChecklists] = useState({});
   const [employeeView, setEmployeeView] = useState("list");
   const [projectView, setProjectView] = useState("list");
   const [reviewView, setReviewView] = useState("list");
@@ -115,6 +117,122 @@ function App() {
       note.content.toLowerCase().includes(search)
     );
   });
+  const loadTaskChecklists = async (taskId) => {
+    try {
+      const response = await api.get(`/tasks/${taskId}/checklists`);
+
+      setTaskChecklists((previous) => ({
+        ...previous,
+        [taskId]: response.data,
+      }));
+    } catch (error) {
+      console.error("Could not load task checklists:", error);
+    }
+  };
+  const toggleTaskChecklist = async (taskId) => {
+    const isExpanded = expandedChecklists[taskId];
+
+    setExpandedChecklists((previous) => ({
+      ...previous,
+      [taskId]: !previous[taskId],
+    }));
+
+    if (!isExpanded && taskChecklists[taskId] === undefined) {
+      await loadTaskChecklists(taskId);
+    }
+  };
+  const handleAddChecklist = async (taskId) => {
+    const title = (checklistInputs[taskId] || "").trim();
+
+    if (!title) return;
+
+    try {
+      await api.post(`/tasks/${taskId}/checklists`, { title });
+
+      setChecklistInputs((previous) => ({
+        ...previous,
+        [taskId]: "",
+      }));
+
+      await loadTaskChecklists(taskId);
+
+      setSuccessMessage("Checklist item added successfully!");
+      setErrorMessage("");
+    } catch (error) {
+      console.error(error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not add checklist item.",
+      );
+      setSuccessMessage("");
+    }
+  };
+
+  const handleToggleChecklistItem = async (item) => {
+    try {
+      await api.patch(`/tasks/checklists/${item.id}`, {
+        isCompleted: !item.isCompleted,
+      });
+
+      await loadTaskChecklists(item.taskId);
+    } catch (error) {
+      console.error(error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not update checklist item.",
+      );
+      setSuccessMessage("");
+    }
+  };
+  const handleEditChecklist = async (item) => {
+    const newTitle = window.prompt("Edit checklist item:", item.title);
+
+    if (newTitle === null) return;
+
+    if (!newTitle.trim()) {
+      setErrorMessage("Checklist title cannot be empty.");
+      setSuccessMessage("");
+      return;
+    }
+
+    try {
+      await api.patch(`/tasks/checklists/${item.id}`, {
+        title: newTitle.trim(),
+      });
+
+      await loadTaskChecklists(item.taskId);
+
+      setSuccessMessage("Checklist item updated successfully!");
+      setErrorMessage("");
+    } catch (error) {
+      console.error(error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not edit checklist item.",
+      );
+      setSuccessMessage("");
+    }
+  };
+  const handleDeleteChecklist = async (item) => {
+    if (!window.confirm(`Delete "${item.title}"?`)) return;
+
+    try {
+      await api.delete(`/tasks/checklists/${item.id}`);
+
+      await loadTaskChecklists(item.taskId);
+
+      setSuccessMessage("Checklist item deleted successfully!");
+      setErrorMessage("");
+    } catch (error) {
+      console.error(error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not delete checklist item.",
+      );
+      setSuccessMessage("");
+    }
+  };
+
   const fetchBookmarks = async () => {
     try {
       const response = await api.get("/bookmarks");
@@ -2437,6 +2555,14 @@ function App() {
                   >
                     🔖 Bookmark
                   </button>
+                  <button
+                    type="button"
+                    className="checklist-toggle-button"
+                    onClick={() => toggleTaskChecklist(task.id)}
+                  >
+                    ☑ Checklist
+                    {expandedChecklists[task.id] ? " ▲" : " ▼"}
+                  </button>
 
                   <button
                     className="delete-task-button"
@@ -2469,6 +2595,78 @@ function App() {
                   >
                     Delete
                   </button>
+                  {expandedChecklists[task.id] && (
+                    <div className="task-checklist">
+                      <h4>Task Checklist</h4>
+
+                      <div className="checklist-progress">
+                        {taskChecklists[task.id]?.filter(
+                          (item) => item.isCompleted,
+                        ).length || 0}
+                        {" / "}
+                        {taskChecklists[task.id]?.length || 0} completed
+                      </div>
+
+                      <form
+                        className="checklist-add-form"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          handleAddChecklist(task.id);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          placeholder="Add a checklist item..."
+                          maxLength={200}
+                          value={checklistInputs[task.id] || ""}
+                          onChange={(event) =>
+                            setChecklistInputs((previous) => ({
+                              ...previous,
+                              [task.id]: event.target.value,
+                            }))
+                          }
+                        />
+
+                        <button type="submit">Add</button>
+                      </form>
+
+                      <div className="checklist-items">
+                        {(taskChecklists[task.id] || []).map((item) => (
+                          <div className="checklist-item" key={item.id}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={item.isCompleted}
+                                onChange={() => handleToggleChecklistItem(item)}
+                              />
+
+                              <span
+                                className={item.isCompleted ? "completed" : ""}
+                              >
+                                {item.title}
+                              </span>
+                            </label>
+
+                            <div className="checklist-item-actions">
+                              <button
+                                type="button"
+                                onClick={() => handleEditChecklist(item)}
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteChecklist(item)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -2706,6 +2904,14 @@ function App() {
                       >
                         🔖 Bookmark
                       </button>
+                                            <button
+                        type="button"
+                        className="checklist-toggle-button"
+                        onClick={() => toggleTaskChecklist(task.id)}
+                      >
+                        ☑ Checklist
+                        {expandedChecklists[task.id] ? " ▲" : " ▼"}
+                      </button>
                       {currentUser.role === "Manager" && (
                         <button
                           className="edit-task-button"
@@ -2815,7 +3021,84 @@ function App() {
                         <option value="In Progress">In Progress</option>
                         <option value="Completed">Completed</option>
                       </select>
-                    </div>
+                                      </div>
+
+                    {expandedChecklists[task.id] && (
+                      <div className="task-checklist">
+                        <h4>Task Checklist</h4>
+
+                        <div className="checklist-progress">
+                          {taskChecklists[task.id]?.filter(
+                            (item) => item.isCompleted,
+                          ).length || 0}
+                          {" / "}
+                          {taskChecklists[task.id]?.length || 0} completed
+                        </div>
+
+                        <form
+                          className="checklist-add-form"
+                          onSubmit={(event) => {
+                            event.preventDefault();
+                            handleAddChecklist(task.id);
+                          }}
+                        >
+                          <input
+                            type="text"
+                            placeholder="Add a checklist item..."
+                            maxLength={200}
+                            value={checklistInputs[task.id] || ""}
+                            onChange={(event) =>
+                              setChecklistInputs((previous) => ({
+                                ...previous,
+                                [task.id]: event.target.value,
+                              }))
+                            }
+                          />
+
+                          <button type="submit">Add</button>
+                        </form>
+
+                        <div className="checklist-items">
+                          {(taskChecklists[task.id] || []).map((item) => (
+                            <div className="checklist-item" key={item.id}>
+                              <label>
+                                <input
+                                  type="checkbox"
+                                  checked={item.isCompleted}
+                                  onChange={() =>
+                                    handleToggleChecklistItem(item)
+                                  }
+                                />
+
+                                <span
+                                  className={
+                                    item.isCompleted ? "completed" : ""
+                                  }
+                                >
+                                  {item.title}
+                                </span>
+                              </label>
+
+                              <div className="checklist-item-actions">
+                                <button
+                                  type="button"
+                                  onClick={() => handleEditChecklist(item)}
+                                >
+                                  Edit
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteChecklist(item)}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

@@ -678,6 +678,11 @@ button {
     border-color 0.2s ease,
     transform 0.2s ease;
 }
+.task-checklist:hover {
+  border-color: #3b82f6;
+  background: #16243a;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.15);
+}
 
 .task-card:hover {
   border-color: #3b82f6;
@@ -3463,7 +3468,6 @@ button {
   color: #64748b;
 }
 
-
 /* Bookmarks Page */
 .bookmarks-page {
   width: 100%;
@@ -3535,4 +3539,140 @@ button {
   color: #60a5fa;
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Task Checklist */
+
+.checklist-toggle-button {
+  background: #1e3a5f;
+  color: #ffffff;
+  border: 1px solid #31577f;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.task-checklist {
+  width: 100%;
+  margin-top: 18px;
+  padding: 16px;
+  background: #111c2e;
+  border: 1px solid #263a55;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.task-checklist h4 {
+  margin: 0 0 12px;
+  color: #e2e8f0;
+}
+
+.checklist-progress {
+  color: #60a5fa;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.checklist-add-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.checklist-add-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  background: #0b1220;
+  color: #ffffff;
+  border: 1px solid #334155;
+  border-radius: 6px;
+}
+
+ 
+
+.checklist-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #263449;
+}
+
+.checklist-item label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e2e8f0;
+}
+
+.checklist-item .completed {
+  text-decoration: line-through;
+  color: #64748b;
+}
+
+/* Checklist Buttons */
+
+.checklist-add-form button {
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  border: 1px solid #3b82f6;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.checklist-add-form button:hover {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.checklist-item-actions button {
+  padding: 6px 12px;
+  background: #1e293b;
+  color: #cbd5e1;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.checklist-item-actions button:first-child:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+}
+
+.checklist-item-actions button:last-child:hover {
+  background: #991b1b;
+  color: #ffffff;
+  border-color: #ef4444;
+  transform: translateY(-1px);
+}
+
+.checklist-add-form button:active,
+.checklist-item-actions button:active {
+  transform: scale(0.96);
+}
+
+.checklist-item-actions button {
+  padding: 5px 9px;
+  background: #263449;
+  color: #e2e8f0;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.checklist-item-actions button:hover,
+.checklist-toggle-button:hover {
+  opacity: 0.8;
 }
