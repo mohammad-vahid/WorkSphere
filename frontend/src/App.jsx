@@ -5,7 +5,12 @@ import "./App.css";
 import Chat from "./chat/Chat";
 
 function App() {
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("worksphere_theme") || "dark",
+  );
+
   const [tasks, setTasks] = useState([]);
+
   const [currentUser, setCurrentUser] = useState(() => {
     const savedUser = localStorage.getItem("worksphere_user");
 
@@ -15,10 +20,58 @@ function App() {
       return null;
     }
   });
+
   const [activePage, setActivePage] = useState("Dashboard");
   const [profileName, setProfileName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
   const [profileMessage, setProfileMessage] = useState("");
+  const [notificationPreferences, setNotificationPreferences] = useState({
+    taskAssignments: true,
+    taskUpdates: true,
+    projectUpdates: true,
+    commentsAndMessages: true,
+  });
+  const loadNotificationPreferences = async () => {
+    try {
+      const response = await api.get("/notifications/preferences");
+      setNotificationPreferences(response.data);
+    } catch (error) {
+      console.error("Failed to load notification preferences:", error);
+    }
+  };
+  const handleNotificationPreferenceChange = async (preference, value) => {
+    const updatedPreferences = {
+      ...notificationPreferences,
+      [preference]: value,
+    };
+
+    setNotificationPreferences(updatedPreferences);
+    setIsSavingPreferences(true);
+    setPreferencesMessage("");
+
+    try {
+      const response = await api.patch("/notifications/preferences", {
+        [preference]: value,
+      });
+
+      setNotificationPreferences(response.data);
+      setPreferencesMessage("Notification preferences saved successfully.");
+    } catch (error) {
+      setNotificationPreferences(notificationPreferences);
+      setPreferencesMessage(
+        error.response?.data?.message ||
+          "Failed to save notification preferences.",
+      );
+    } finally {
+      setIsSavingPreferences(false);
+    }
+  };
+
+  const [preferencesMessage, setPreferencesMessage] = useState("");
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false);
+
+  // Keep your remaining existing states and code below this line.
+
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
@@ -30,6 +83,7 @@ function App() {
   const [noteSearch, setNoteSearch] = useState("");
   const [bookmarks, setBookmarks] = useState([]);
   const [bookmarkMessage, setBookmarkMessage] = useState("");
+
   const [taskChecklists, setTaskChecklists] = useState({});
   const [checklistInputs, setChecklistInputs] = useState({});
   const [expandedChecklists, setExpandedChecklists] = useState({});
@@ -522,6 +576,10 @@ function App() {
     }
   };
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("worksphere_theme", theme);
+  }, [theme]);
+  useEffect(() => {
     if (currentUser && activePage === "Notes") {
       fetchNotes();
       fetchDeletedNotes();
@@ -835,7 +893,10 @@ function App() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
-
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("worksphere_theme", theme);
+  }, [theme]);
   useEffect(() => {
     if (!currentUser) return;
 
@@ -883,8 +944,9 @@ function App() {
     loadDashboard();
   }, [currentUser]);
   useEffect(() => {
-    if (currentUser && activePage === "Settings") {
+    if (activePage === "Settings") {
       loadProfile();
+      loadNotificationPreferences();
     }
   }, [currentUser, activePage]);
 
@@ -1925,6 +1987,118 @@ function App() {
                 </form>
               )}
             </div>
+            <div className="settings-card">
+              <div className="settings-card">
+                <div
+                  className="settings-card-header"
+                  onClick={() =>
+                    setExpandedSetting(
+                      expandedSetting === "appearance" ? "" : "appearance",
+                    )
+                  }
+                >
+                  <div>
+                    <h3>🎨 Appearance</h3>
+                    <p>Customize how WorkSphere looks on your device.</p>
+                  </div>
+
+                  <span className="settings-arrow">
+                    {expandedSetting === "appearance" ? "▲" : "▼"}
+                  </span>
+                </div>
+
+                {expandedSetting === "appearance" && (
+                  <div className="appearance-settings">
+                    <p>Choose your preferred theme:</p>
+
+                    <div className="theme-options">
+                      <button
+                        type="button"
+                        className={
+                          theme === "dark"
+                            ? "theme-option active"
+                            : "theme-option"
+                        }
+                        onClick={() => setTheme("dark")}
+                      >
+                        🌙 Dark Mode
+                      </button>
+
+                      <button
+                        type="button"
+                        className={
+                          theme === "light"
+                            ? "theme-option active"
+                            : "theme-option"
+                        }
+                        onClick={() => setTheme("light")}
+                      >
+                        ☀️ Light Mode
+                      </button>
+                    </div>
+
+                    <p className="theme-description">
+                      Current theme:{" "}
+                      <strong>{theme === "dark" ? "Dark" : "Light"}</strong>
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="settings-card">
+              <div
+                className="settings-card-header"
+                onClick={() =>
+                  setExpandedSetting(
+                    expandedSetting === "notifications" ? "" : "notifications",
+                  )
+                }
+              >
+                <div>
+                  <h3>🔔 Notification Preferences</h3>
+                  <p>Choose which notifications you want to receive.</p>
+                </div>
+
+                <span className="settings-arrow">
+                  {expandedSetting === "notifications" ? "▲" : "▼"}
+                </span>
+              </div>
+
+              {expandedSetting === "notifications" && (
+                <div className="notification-preferences">
+                  {[
+                    { key: "taskAssignments", label: "Task Assignments" },
+                    { key: "taskUpdates", label: "Task Updates" },
+                    { key: "projectUpdates", label: "Project Updates" },
+                    {
+                      key: "commentsAndMessages",
+                      label: "Comments and Messages",
+                    },
+                  ].map((item) => (
+                    <label key={item.key}>
+                      <input
+                        type="checkbox"
+                        checked={notificationPreferences[item.key]}
+                        onChange={(event) =>
+                          handleNotificationPreferenceChange(
+                            item.key,
+                            event.target.checked,
+                          )
+                        }
+                        disabled={isSavingPreferences}
+                      />
+                      {item.label}
+                    </label>
+                  ))}
+
+                  {preferencesMessage && (
+                    <p className="profile-message">{preferencesMessage}</p>
+                  )}
+
+                  {isSavingPreferences && <p>Saving preferences...</p>}
+                </div>
+              )}
+            </div>
           </section>
         )}
         {activePage === "Dashboard" && (
@@ -2798,14 +2972,6 @@ function App() {
                   >
                     🔖 Bookmark
                   </button>
-                  <button
-                    type="button"
-                    className="checklist-toggle-button"
-                    onClick={() => toggleTaskChecklist(task.id)}
-                  >
-                    ☑ Checklist
-                    {expandedChecklists[task.id] ? " ▲" : " ▼"}
-                  </button>
 
                   <button
                     className="delete-task-button"
@@ -2838,78 +3004,7 @@ function App() {
                   >
                     Delete
                   </button>
-                  {expandedChecklists[task.id] && (
-                    <div className="task-checklist">
-                      <h4>Task Checklist</h4>
-
-                      <div className="checklist-progress">
-                        {taskChecklists[task.id]?.filter(
-                          (item) => item.isCompleted,
-                        ).length || 0}
-                        {" / "}
-                        {taskChecklists[task.id]?.length || 0} completed
-                      </div>
-
-                      <form
-                        className="checklist-add-form"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          handleAddChecklist(task.id);
-                        }}
-                      >
-                        <input
-                          type="text"
-                          placeholder="Add a checklist item..."
-                          maxLength={200}
-                          value={checklistInputs[task.id] || ""}
-                          onChange={(event) =>
-                            setChecklistInputs((previous) => ({
-                              ...previous,
-                              [task.id]: event.target.value,
-                            }))
-                          }
-                        />
-
-                        <button type="submit">Add</button>
-                      </form>
-
-                      <div className="checklist-items">
-                        {(taskChecklists[task.id] || []).map((item) => (
-                          <div className="checklist-item" key={item.id}>
-                            <label>
-                              <input
-                                type="checkbox"
-                                checked={item.isCompleted}
-                                onChange={() => handleToggleChecklistItem(item)}
-                              />
-
-                              <span
-                                className={item.isCompleted ? "completed" : ""}
-                              >
-                                {item.title}
-                              </span>
-                            </label>
-
-                            <div className="checklist-item-actions">
-                              <button
-                                type="button"
-                                onClick={() => handleEditChecklist(item)}
-                              >
-                                Edit
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteChecklist(item)}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                
                 </div>
               ))}
             </div>

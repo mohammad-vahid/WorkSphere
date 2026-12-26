@@ -3,6 +3,56 @@
   padding: 0;
   box-sizing: border-box;
 }
+/* =================================
+   WORKSPHERE THEME COLORS
+================================= */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --app-bg: #0b1220;
+  --sidebar-bg: #111c2e;
+  --section-bg: #151f32;
+  --card-bg: #111c2e;
+  --input-bg: #0b1525;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --border-color: #293b55;
+  --input-border: #334155;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-light: #60a5fa;
+
+  --hover-bg: #1e293b;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --app-bg: #eef2ff;
+  --sidebar-bg: #e0e7ff;
+  --section-bg: #ffffff;
+  --card-bg: #f5f3ff;
+  --input-bg: #ffffff;
+
+  --text-primary: #24304a;
+  --text-secondary: #52617a;
+  --text-muted: #8290a8;
+
+  --border-color: #d8dcf0;
+  --input-border: #cbd5e1;
+
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-light: #818cf8;
+
+  --hover-bg: #e9e7ff;
+}
 
 /* Task Status Badges */
 .task-status-badge {
@@ -30,8 +80,11 @@
 }
 body {
   font-family: Arial, sans-serif;
-  background: #0b1220;
-  color: #e5e7eb;
+  background: var(--app-bg);
+  color: var(--text-primary);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
 }
 
 button,
@@ -3589,8 +3642,6 @@ button {
   border-radius: 6px;
 }
 
- 
-
 .checklist-item {
   display: flex;
   align-items: center;
@@ -3828,6 +3879,216 @@ button {
   margin-top: 24px;
   padding-top: 20px;
   border-top: 1px solid #263a55;
+}
+
+/* =================================
+   GLOBAL THEME APPLICATION
+================================= */
+
+body,
+.app-layout {
+  background: var(--app-bg);
+  color: var(--text-primary);
+  transition:
+    background 0.25s ease,
+    color 0.25s ease;
+}
+
+.sidebar {
+  background: var(--sidebar-bg);
+  border-color: var(--border-color);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.main-content {
+  color: var(--text-primary);
+}
+
+.dashboard-section,
+.settings-card {
+  background: var(--section-bg);
+  border-color: var(--border-color);
+  color: var(--text-primary);
+}
+
+/* =================================
+   THEME-AWARE TEXT AND FORM ELEMENTS
+================================= */
+
+h1,
+h2,
+h3,
+h4,
+p,
+label,
+.dashboard-section-heading {
+  color: var(--text-primary);
+}
+
+input,
+select,
+textarea {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--input-border);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.settings-card p,
+.dashboard-section-heading p {
+  color: var(--text-secondary);
+}
+
+input,
+select,
+textarea,
+button {
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease;
+}
+/* =================================
+   LIGHT THEME OVERRIDES
+================================= */
+
+[data-theme="light"] .sidebar {
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="light"] .sidebar button {
+  color: var(--text-secondary);
+}
+
+[data-theme="light"] .sidebar button:hover,
+[data-theme="light"] .sidebar button.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+[data-theme="light"] .dashboard-section {
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] .settings-card {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="light"] table th {
+  background: #eaf0f8;
+  color: #334155;
+}
+
+[data-theme="light"] table td {
+  color: #334155;
+  border-color: #e2e8f0;
+}
+
+[data-theme="light"] .settings-card-header:hover {
+  background: #f1f5f9;
+}
+
+/* =================================
+   APPEARANCE SETTINGS
+================================= */
+
+.appearance-settings {
+  margin-top: 20px;
+}
+
+.appearance-settings > p {
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.theme-options {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.theme-option {
+  padding: 12px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.theme-option:hover {
+  border-color: var(--accent);
+}
+
+.theme-option.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.theme-description {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.notification-preferences {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 0 5px;
+}
+
+.notification-preferences label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-primary);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.notification-preferences input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.notification-preferences input:disabled {
+  cursor: not-allowed;
+}
+
+.notification-preferences p {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+[data-theme="light"] .dashboard-section,
+[data-theme="light"] .settings-card {
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.07);
+  border: 1px solid #dfe3f8;
+}
+
+[data-theme="light"] .settings-card-header:hover {
+  background: #eef2ff;
+}
+
+[data-theme="light"] .sidebar button:hover {
+  background: #c7d2fe;
+  color: #3730a3;
+}
+
+[data-theme="light"] .dashboard-card {
+  background: linear-gradient(135deg, #ffffff, #eef2ff);
+  border: 1px solid #d8dcf0;
 }
 
 

@@ -49,42 +49,45 @@ export class AuthService {
       },
     };
   }
- async changePassword(
-  employeeId: number,
-  currentPassword: string,
-  newPassword: string,
-) {
-  const employeeWithPassword =
-    await this.employeesService.findByIdWithPassword(employeeId);
 
-  if (!employeeWithPassword || !employeeWithPassword.password) {
-    throw new UnauthorizedException('Invalid account');
-  }
+  async changePassword(
+    employeeId: number,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const employee =
+      await this.employeesService.findByIdWithPassword(employeeId);
 
-  const passwordIsValid = await bcrypt.compare(
-    currentPassword,
-    employeeWithPassword.password,
-  );
+    if (!employee || !employee.password) {
+      throw new UnauthorizedException('Invalid account');
+    }
 
-  if (!passwordIsValid) {
-    throw new UnauthorizedException('Current password is incorrect');
-  }
-
-  if (currentPassword === newPassword) {
-    throw new BadRequestException(
-      'New password must be different from the current password',
+    const passwordIsValid = await bcrypt.compare(
+      currentPassword,
+      employee.password,
     );
+
+    if (!passwordIsValid) {
+      throw new UnauthorizedException(
+        'Current password is incorrect',
+      );
+    }
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        'New password must be different from the current password',
+      );
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await this.employeesService.updatePasswordHash(
+      employeeId,
+      hashedPassword,
+    );
+
+    return {
+      message: 'Password changed successfully',
+    };
   }
-
-  const hashedPassword = await bcrypt.hash(newPassword, 12);
-
-  await this.employeesService.updatePasswordHash(
-    employeeId,
-    hashedPassword,
-  );
-
-  return {
-    message: 'Password changed successfully',
-  };
-}
 }
