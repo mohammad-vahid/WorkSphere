@@ -317,11 +317,6 @@ function App() {
     if (activePage !== "Tasks" || !highlightedTaskId) {
       return;
     }
-    useEffect(() => {
-      if (currentUser && activePage === "Bookmarks") {
-        fetchBookmarks();
-      }
-    }, [currentUser, activePage]);
 
     const taskElement = document.getElementById(`task-${highlightedTaskId}`);
 
@@ -333,6 +328,11 @@ function App() {
     }
   }, [activePage, highlightedTaskId, taskView]);
 
+  useEffect(() => {
+    if (currentUser && activePage === "Bookmarks") {
+      fetchBookmarks();
+    }
+  }, [currentUser, activePage]);
   useEffect(() => {
     if (!currentUser) return;
 
@@ -367,6 +367,23 @@ function App() {
       console.error("Error creating note:", error);
 
       setNoteMessage(error.response?.data?.message || "Failed to create note.");
+    }
+  };
+  const handleBookmarkTask = async (taskId) => {
+    try {
+      await api.post("/bookmarks/tasks", {
+        targetId: taskId,
+      });
+
+      setSuccessMessage("Task bookmarked successfully!");
+      setErrorMessage("");
+    } catch (error) {
+      console.error("Error bookmarking task:", error);
+
+      setErrorMessage(
+        error.response?.data?.message || "Could not bookmark task.",
+      );
+      setSuccessMessage("");
     }
   };
   const handleOpenOverdueTask = (taskId) => {
@@ -2632,6 +2649,13 @@ function App() {
                     </div>
 
                     <div className="task-details">
+                      <button
+                        type="button"
+                        className="bookmark-action-button"
+                        onClick={() => handleBookmarkTask(task.id)}
+                      >
+                        🔖 Bookmark
+                      </button>
                       {currentUser.role === "Manager" && (
                         <button
                           className="edit-task-button"
